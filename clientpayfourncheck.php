@@ -89,7 +89,8 @@ if ($clientid > 0) {
 
 $results = $db->query($sql);
 if ($results === false) {
-	dol_print_error($db);
+	dol_syslog("clientpayfourncheck: ".$db->lasterror(), LOG_ERR);
+	http_response_code(500);
 	exit;
 }
 

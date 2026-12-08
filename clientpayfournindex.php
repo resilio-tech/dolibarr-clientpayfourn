@@ -300,7 +300,7 @@ if ($action && $action == 'validate') {
 	
 	// $obj = new Facture($db);
 	// $obj->fetch($client_invoice);
-	printCompta($client_invoice->date, $account_client, $client_invoice, $supplier_invoice, $thirdparty_customer->code_compta, (float) $amount);
+	printCompta($client_invoice->date, $account_client, $client_invoice, $supplier_invoice, $thirdparty_customer->code_compta_client, (float) $amount);
 	printCompta($client_invoice->date, $account_supplier, $supplier_invoice, $client_invoice, $thirdparty_supplier->code_compta_fournisseur, - (float)$amount);
 
 	print '</table>';

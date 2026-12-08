@@ -103,7 +103,7 @@ function createBookKeeping($date, $invoice, $counter_part, $account, $thirdparty
 	$issupplierside = ($invoice instanceof FactureFournisseur);
 	$bookkeeping->thirdparty_code = $issupplierside ? $thirdparty->code_fournisseur : $thirdparty->code_client;
 
-	$bookkeeping->subledger_account = $issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta;
+	$bookkeeping->subledger_account = $issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta_client;
 	$bookkeeping->subledger_label = $thirdparty->name;
 
 	$bookkeeping->numero_compte = $account->ref;

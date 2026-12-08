@@ -119,7 +119,7 @@ class CompensationBookkeepingTest extends TestCase
 		$conf = (object) array('entity' => 1);
 		$user = (object) array('id' => 1);
 
-		$thirdparty = (object) array('code_client' => 'CU1', 'code_fournisseur' => 'SU1', 'code_compta' => '411CU1', 'code_compta_fournisseur' => '401SU1', 'name' => 'Both');
+		$thirdparty = (object) array('code_client' => 'CU1', 'code_fournisseur' => 'SU1', 'code_compta_client' => '411CU1', 'code_compta_fournisseur' => '401SU1', 'name' => 'Both');
 		$supplieraccount = (object) array('ref' => '401', 'label' => 'Suppliers');
 		$customeraccount = (object) array('ref' => '411', 'label' => 'Customers');
 

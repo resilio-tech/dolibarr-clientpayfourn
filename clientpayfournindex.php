@@ -165,8 +165,8 @@ if ($action && $action == 'save') {
 			$error++;
 			setEventMessage($langs->trans("CPF_SupplierInvoiceNotPayable"), 'errors');
 		}
-		$max_amount = min((float) $client_invoice->getRemainToPay(0), (float) $supplier_invoice->getRemainToPay(0));
-		if ($amount <= 0 || $amount > $max_amount) {
+		$max_amount = compensationMaxAmount((float) $client_invoice->getRemainToPay(0), (float) $supplier_invoice->getRemainToPay(0));
+		if (!compensationAmountIsAllowed($amount, $max_amount)) {
 			$error++;
 			setEventMessage($langs->trans("CPF_InvalidAmount", price($max_amount, 0, $langs, 1, -1, -1, $conf->currency)), 'errors');
 		}

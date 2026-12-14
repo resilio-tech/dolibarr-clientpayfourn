@@ -100,9 +100,10 @@ function createBookKeeping($date, $invoice, $counter_part, $account, $thirdparty
 	$bookkeeping->doc_type = 'special_clientpayfourn';//'customer_invoice';
 	$bookkeeping->fk_doc = $fk_doc;
 	$bookkeeping->fk_docdet = 0;
-	$bookkeeping->thirdparty_code = $mt > 0 ? $thirdparty->code_fournisseur : $thirdparty->code_client;
+	$issupplierside = ($invoice instanceof FactureFournisseur);
+	$bookkeeping->thirdparty_code = $issupplierside ? $thirdparty->code_fournisseur : $thirdparty->code_client;
 
-	$bookkeeping->subledger_account = $mt > 0 ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta;
+	$bookkeeping->subledger_account = $issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta_client;
 	$bookkeeping->subledger_label = $thirdparty->name;
 
 	$bookkeeping->numero_compte = $account->ref;
@@ -157,4 +158,35 @@ function createDiscount($invoice, $invoice_supp, $thirdparty, $amount)
 	$id_result = $discount->create($user);
 
 	return $id_result;
+}
+
+/**
+ * Return the largest amount two invoices can compensate: the remaining amount closest to zero when both are owed the same way (positive for invoices, negative for credit notes), 0 otherwise.
+ *
+ * @param	float	$remainclient	Remaining amount to pay of the customer invoice
+ * @param	float	$remainsupplier	Remaining amount to pay of the supplier invoice
+ * @return	float
+ */
+function compensationMaxAmount(float $remainclient, float $remainsupplier): float
+{
+	if ($remainclient > 0 && $remainsupplier > 0) {
+		return min($remainclient, $remainsupplier);
+	}
+	if ($remainclient < 0 && $remainsupplier < 0) {
+		return max($remainclient, $remainsupplier);
+	}
+
+	return 0.0;
+}
+
+/**
+ * Return whether an amount can be compensated: same sign as the maximum amount and not beyond it.
+ *
+ * @param	float	$amount		Amount to compensate
+ * @param	float	$maxamount	Maximum amount, see compensationMaxAmount()
+ * @return	bool
+ */
+function compensationAmountIsAllowed(float $amount, float $maxamount): bool
+{
+	return $amount * $maxamount > 0 && abs($amount) <= abs($maxamount);
 }

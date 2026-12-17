@@ -122,6 +122,25 @@ function createBookKeeping($date, $invoice, $counter_part, $account, $thirdparty
 	return $bookkeeping->create($user);
 }
 
+/**
+ * Print as a table row the entry that createBookKeeping() records with the same arguments.
+ */
+function printBookKeeping(int $date, $invoice, $counter_part, $account, $thirdparty, float $mt): void
+{
+	global $langs;
+	$issupplierside = ($invoice instanceof FactureFournisseur);
+
+	print '<tr>';
+	print '<td>' . date('Y-m-d', $date) . '</td>';
+	print '<td> '. $invoice->getNomUrl(1) . ' </td>';
+	print '<td>' . $account->ref . '</td>';
+	print '<td>' . ($issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta_client) . '</td>';
+	print '<td>' . $langs->trans("DebtCompensation") . ' - ' . $invoice->ref . ' - ' . $counter_part->ref . '</td>';
+	print '<td>' . (($mt >= 0) ? $mt : 0) . '</td>';
+	print '<td>' . (($mt < 0) ? -$mt : 0) . '</td>';
+	print '</tr>';
+}
+
 function createSupplierPayment($date, $invoice_supp, $thirdparty, $amount, $payment_mode_id)
 {
 	global $db, $user, $langs;

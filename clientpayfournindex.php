@@ -66,7 +66,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/class/html.formfile.class.php';
 global $db, $user, $conf, $langs;
 
 // Load translation files required by the page
-$langs->loadLangs(array("clientpayfourn@clientpayfourn"));
+$langs->loadLangs(array("bills", "clientpayfourn@clientpayfourn"));
 
 // Security check
 if (!isModEnabled('invoice') || !isModEnabled('supplier_invoice') || !isModEnabled('accounting')) {

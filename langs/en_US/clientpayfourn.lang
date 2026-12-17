@@ -61,6 +61,12 @@ ClientPayFournFactureFournLinked = Supplier Invoice associated
 
 DebtCompensation = Debt Compensation
 
+CPF_RemainToPay = Remaining to pay
+CPF_RemainToPayByCustomer = To pay by the customer
+CPF_RemainToPayToSupplier = To pay to the supplier
+CPF_BeforeCompensation = Before compensation
+CPF_AfterCompensation = After compensation
+
 CPF_Misconfigured = Misconfigured module: Check config for ClientPayFourn
 
 CPF_SupplierUndefined = Thirdparty Supplier undefined

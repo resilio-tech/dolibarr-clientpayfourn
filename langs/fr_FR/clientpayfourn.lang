@@ -61,6 +61,12 @@ ClientPayFournFactureFournLinked = Facture fournisseur liée
 
 DebtCompensation = Compensation de créance
 
+CPF_RemainToPay = Reste à payer
+CPF_RemainToPayByCustomer = À payer par le client
+CPF_RemainToPayToSupplier = À payer au fournisseur
+CPF_BeforeCompensation = Avant compensation
+CPF_AfterCompensation = Après compensation
+
 CPF_Misconfigured = Module "Compensation de créance / paiement direct fournisseur" mal configuré
 
 CPF_SupplierUndefined = Société fournisseur non renseignée

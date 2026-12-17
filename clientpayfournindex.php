@@ -66,7 +66,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/class/html.formfile.class.php';
 global $db, $user, $conf, $langs;
 
 // Load translation files required by the page
-$langs->loadLangs(array("clientpayfourn@clientpayfourn"));
+$langs->loadLangs(array("bills", "clientpayfourn@clientpayfourn"));
 
 // Security check
 if (!isModEnabled('invoice') || !isModEnabled('supplier_invoice') || !isModEnabled('accounting')) {
@@ -110,10 +110,10 @@ if (!empty($supplier_invoice_id)) {
 $client_invoice = new Facture($db);
 $client_invoice->fetch($facture_id);
 $client_soc_id = 0;
-$amountClient = 0;
+$client_remain = 0.0;
 if ($client_invoice && !empty($client_invoice->id)) {
 	$client_soc_id = $client_invoice->socid;
-	$amountClient = $client_invoice->total_ttc;
+	$client_remain = (float) $client_invoice->getRemainToPay(0);
 }
 $thirdparty_customer = new Societe($db);
 if (!$client_soc_id) {
@@ -271,6 +271,31 @@ print '<div class="fichecenter">';
 if ($action && $action == 'validate') {
 	print '<form name="form" action="' . $_SERVER["PHP_SELF"] . '?id=' . $facture_id . '" method="post">';
 
+	$supplier_remain = (float) $supplier_invoice->getRemainToPay(0);
+
+	print '<h2>' . $langs->trans("CPF_RemainToPay") . '</h2>';
+
+	print '<table style="text-align: left ;width: 100%;">';
+	print '<tr>';
+	print '<th></th>';
+	print '<th>'. $langs->trans("Invoice"). '</th>';
+	print '<th>'. $langs->trans("CPF_BeforeCompensation"). '</th>';
+	print '<th>'. $langs->trans("CPF_AfterCompensation"). '</th>';
+	print '</tr>';
+	print '<tr>';
+	print '<td>' . $langs->trans("CPF_RemainToPayByCustomer") . '</td>';
+	print '<td>' . $client_invoice->getNomUrl(1) . '</td>';
+	print '<td>' . price($client_remain, 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '<td>' . price($client_remain - $amount, 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '</tr>';
+	print '<tr>';
+	print '<td>' . $langs->trans("CPF_RemainToPayToSupplier") . '</td>';
+	print '<td>' . $supplier_invoice->getNomUrl(1) . '</td>';
+	print '<td>' . price($supplier_remain, 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '<td>' . price($supplier_remain - $amount, 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '</tr>';
+	print '</table>';
+
 	print '<h2>' . $langs->trans("ClientPayFournCompta") . '</h2>';
 
 	print '<table style="text-align: left ;width: 100%;">';
@@ -284,24 +309,8 @@ if ($action && $action == 'validate') {
 	print '<th>'. $langs->trans("AccountingCredit"). '</th>';
 	print '</tr>';
 
-	function printCompta($date, $account, $fac, $counter_part, $subledger, $mt)
-	{
-		global $db, $langs;
-		print '<tr>';
-		print '<td>' . date('Y-m-d', $date) . '</td>';
-		print '<td> '. $fac->getNomUrl(1) . ' </td>';
-		print '<td>' . $account->ref . '</td>';
-		print '<td>' . $subledger . '</td>';
-		print '<td>' . $langs->trans("DebtCompensation") . ' - ' . $counter_part->ref . '</td>';
-		print '<td>' . (($mt >= 0) ? $mt . "" : 0) . '</td>';
-		print '<td>' . (($mt < 0) ? -$mt . "" : 0) . '</td>';
-		print '</tr>';
-	}
-	
-	// $obj = new Facture($db);
-	// $obj->fetch($client_invoice);
-	printCompta($client_invoice->date, $account_client, $client_invoice, $supplier_invoice, $thirdparty_customer->code_compta_client, (float) $amount);
-	printCompta($client_invoice->date, $account_supplier, $supplier_invoice, $client_invoice, $thirdparty_supplier->code_compta_fournisseur, - (float)$amount);
+	printBookKeeping($client_invoice->date, $supplier_invoice, $client_invoice, $account_supplier, $thirdparty_supplier, (float) $amount);
+	printBookKeeping($client_invoice->date, $client_invoice, $supplier_invoice, $account_client, $thirdparty_customer, - (float) $amount);
 
 	print '</table>';
 
@@ -337,17 +346,25 @@ if ($action && $action == 'validate') {
 	print '</td>';
 	print '<td>';
 
-	$sql = "SELECT f.rowid, f.ref, f.datef, f.fk_soc as socid, f.multicurrency_code as code, f.multicurrency_total_ttc as amount FROM " . MAIN_DB_PREFIX . "facture_fourn as f";
+	$sql = "SELECT f.rowid, f.ref, f.datef, f.fk_soc as socid, f.fk_statut as status, f.total_ttc, f.multicurrency_code as code, f.multicurrency_total_ttc as amount FROM " . MAIN_DB_PREFIX . "facture_fourn as f";
 	$sql .= " WHERE f.entity IN (" . getEntity('facture_fourn') . ")";
 	if ($socid) $sql .= " AND f.fk_soc = " . ((int)$socid);
 	$sql .= " ORDER BY f.datef DESC";
 	$resql = $db->query($sql);
 	$list = array();
 	$list_select = array();
+	$supplier_invoice_static = new FactureFournisseur($db);
 	if ($resql) {
 		while ($obj = $db->fetch_object($resql)) {
 			$list_select[$obj->rowid] = $obj->ref . ' - ' . dol_print_date($db->jdate($obj->datef), 'day') . ' - ' . price($obj->amount, 0, $conf->global->MAIN_MONNAIE) . ' ' . $obj->code;
-			$supplier_inv_data[$obj->rowid] = $obj->amount;
+			$supplier_remain = 0.0;
+			if ($obj->status == FactureFournisseur::STATUS_VALIDATED) {
+				$supplier_invoice_static->id = $obj->rowid;
+				$supplier_invoice_static->status = $obj->status;
+				$supplier_invoice_static->total_ttc = $obj->total_ttc;
+				$supplier_remain = (float) $supplier_invoice_static->getRemainToPay(0);
+			}
+			$supplier_inv_data[$obj->rowid] = compensationMaxAmount($client_remain, $supplier_remain);
 		}
 		$db->free($resql);
 	}
@@ -382,7 +399,7 @@ if ($action && $action == 'validate') {
 	print '</td>';
 	print '</tr>';
 
-	$mnt = empty($amountClient) ? $amount : $amountClient;
+	$mnt = empty($client_remain) ? $amount : $client_remain;
 	print '<tr>';
 	print '<td>';
 	print '<b>' . $langs->trans("Amount") . '</b>';

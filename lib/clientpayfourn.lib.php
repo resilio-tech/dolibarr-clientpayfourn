@@ -100,26 +100,63 @@ function createBookKeeping($date, $invoice, $counter_part, $account, $thirdparty
 	$bookkeeping->doc_type = 'special_clientpayfourn';//'customer_invoice';
 	$bookkeeping->fk_doc = $fk_doc;
 	$bookkeeping->fk_docdet = 0;
-	$issupplierside = ($invoice instanceof FactureFournisseur);
-	$bookkeeping->thirdparty_code = $issupplierside ? $thirdparty->code_fournisseur : $thirdparty->code_client;
+	$entry = compensationEntry($invoice, $counter_part, $thirdparty, $mt);
+	$bookkeeping->thirdparty_code = $entry['thirdparty_code'];
 
-	$bookkeeping->subledger_account = $issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta_client;
+	$bookkeeping->subledger_account = $entry['subledger_account'];
 	$bookkeeping->subledger_label = $thirdparty->name;
 
 	$bookkeeping->numero_compte = $account->ref;
 	$bookkeeping->label_compte = $account->label;
 
-	$bookkeeping->label_operation = $langs->trans("DebtCompensation") . ' - ' . $invoice->ref . ' - ' . $counter_part->ref ;
+	$bookkeeping->label_operation = $entry['label_operation'];
 	$bookkeeping->montant = $mt;
-	$bookkeeping->sens = ($mt >= 0) ? 'D' : 'C';
-	$bookkeeping->debit = ($mt >= 0) ? $mt : 0;
-	$bookkeeping->credit = ($mt < 0) ? -$mt : 0;
+	$bookkeeping->sens = $entry['sens'];
+	$bookkeeping->debit = $entry['debit'];
+	$bookkeeping->credit = $entry['credit'];
 	$bookkeeping->code_journal = $accountingjournalstatic->code;
 	$bookkeeping->journal_label = $langs->transnoentities($accountingjournalstatic->label);
 	$bookkeeping->fk_user_author = $user->id;
 	$bookkeeping->entity = $conf->entity;
 
 	return $bookkeeping->create($user);
+}
+
+/**
+ * Return the values of the compensation entry of an invoice that depend on its side and on the sign of the amount.
+ */
+function compensationEntry($invoice, $counter_part, $thirdparty, float $mt): array
+{
+	global $langs;
+	$issupplierside = ($invoice instanceof FactureFournisseur);
+
+	return array(
+		'thirdparty_code' => $issupplierside ? $thirdparty->code_fournisseur : $thirdparty->code_client,
+		'subledger_account' => $issupplierside ? $thirdparty->code_compta_fournisseur : $thirdparty->code_compta_client,
+		'label_operation' => $langs->trans("DebtCompensation") . ' - ' . $invoice->ref . ' - ' . $counter_part->ref,
+		'sens' => ($mt >= 0) ? 'D' : 'C',
+		'debit' => ($mt >= 0) ? $mt : 0,
+		'credit' => ($mt < 0) ? -$mt : 0,
+	);
+}
+
+/**
+ * Print as a table row the entry that createBookKeeping() records with the same arguments.
+ */
+function printBookKeeping($date, $invoice, $counter_part, $account, $thirdparty, float $mt): void
+{
+	global $langs, $conf;
+	$entry = compensationEntry($invoice, $counter_part, $thirdparty, $mt);
+
+	print '<tr>';
+	print '<td>' . date('Y-m-d', $date) . '</td>';
+	print '<td> '. $invoice->getNomUrl(1) . ' </td>';
+	print '<td>' . dol_escape_htmltag($account->ref) . '</td>';
+	print '<td>' . dol_escape_htmltag($entry['subledger_account']) . '</td>';
+	print '<td>' . dol_escape_htmltag($entry['label_operation']) . '</td>';
+	print '<td>' . price($entry['debit'], 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '<td>' . price($entry['credit'], 0, $langs, 1, -1, -1, $conf->currency) . '</td>';
+	print '</tr>';
 }
 
 function createSupplierPayment($date, $invoice_supp, $thirdparty, $amount, $payment_mode_id)
